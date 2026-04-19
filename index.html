@@ -1,0 +1,400 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+canvas#c3{display:block;width:100%;height:560px;border-radius:10px;}
+.cr{display:flex;gap:4px;padding:6px 0 3px;flex-wrap:wrap;}
+.cb{padding:5px 13px;font-size:11px;border:0.5px solid var(--color-border-tertiary);border-radius:7px;cursor:pointer;background:transparent;color:var(--color-text-secondary);}
+.cb.on{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:700;}
+.ct{display:flex;align-items:center;gap:10px;padding:5px 0 3px;flex-wrap:wrap;}
+.ct label{font-size:12px;color:var(--color-text-secondary);white-space:nowrap;font-weight:600;}
+.ct input[type=range]{width:130px;}
+.wv{font-size:13px;font-weight:700;min-width:58px;}
+.mg{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:5px 0 6px;}
+.mc{background:var(--color-background-secondary);border-radius:8px;padding:8px 4px;text-align:center;}
+.mc .v{font-size:18px;font-weight:700;}.mc .l{font-size:9px;color:var(--color-text-secondary);margin-top:2px;}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:5px;}
+.cd{background:#0d1117;border-radius:9px;padding:10px 12px;font-family:monospace;font-size:10px;color:#c9d1d9;line-height:1.9;}
+.cm{color:#6a737d;}.kw{color:#ff7b72;}.fn{color:#d2a8ff;}.nm{color:#79c0ff;}.st{color:#a5d6ff;}
+.sb{background:#0d1117;border-radius:9px;padding:10px 12px;font-family:monospace;font-size:10px;color:#3fb950;line-height:1.75;}
+.sh{color:#6a737d;border-bottom:1px solid #21262d;padding-bottom:3px;margin-bottom:5px;}
+.rr{display:flex;align-items:center;gap:5px;margin-top:5px;border-top:1px solid #21262d;padding-top:4px;}
+.dot{width:9px;height:9px;border-radius:50%;background:#21262d;flex-shrink:0;}.dot.on{background:#3fb950;}
+.sig{text-align:center;padding:8px 0 2px;font-size:13px;font-weight:800;letter-spacing:2px;
+  background:linear-gradient(90deg,#ff6600,#ff3399,#9933ff,#0088ff,#00ccff,#00ee66);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.dirbadge{display:inline-block;background:var(--color-background-secondary);border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;color:#6633cc;margin-left:8px;}
+</style>
+
+<canvas id="c3"></canvas>
+<div class="cr">
+  <button class="cb on" onclick="sv(0)">🌐 Vue globale</button>
+  <button class="cb" onclick="sv(1)">🧭 Girouette</button>
+  <button class="cb" onclick="sv(2)">🌧 Pluviomètre</button>
+  <button class="cb" onclick="sv(3)">💨 Anémomètre</button>
+  <button class="cb" onclick="sv(4)">🔄 Auto</button>
+</div>
+<div class="ct">
+  <label>💨 Vent :</label>
+  <input type="range" id="ws" min="0" max="120" value="0" step="1">
+  <span class="wv" id="wvl">0 km/h</span>
+  <label style="margin-left:10px;">🌧 Pluie :</label>
+  <input type="range" id="rs" min="0" max="10" value="0" step="1" style="width:100px;">
+  <span class="wv" id="rvl">Stop</span>
+  <label style="margin-left:10px;">🧭 Direction :</label>
+  <input type="range" id="ds" min="0" max="15" value="0" step="1" style="width:120px;">
+  <span class="dirbadge" id="dirbadge">N</span>
+</div>
+<div class="mg">
+  <div class="mc"><div class="v" id="mW" style="color:#2255cc">0.0</div><div class="l">km/h vent</div></div>
+  <div class="mc"><div class="v" id="mR">0</div><div class="l">tr/min</div></div>
+  <div class="mc"><div class="v" id="mP" style="color:#0d7377">0.00</div><div class="l">mm pluie</div></div>
+  <div class="mc"><div class="v" id="mD" style="color:#6633cc">N</div><div class="l">direction</div></div>
+  <div class="mc"><div class="v" id="mT" style="color:#cc4400">22.4</div><div class="l">°C</div></div>
+  <div class="mc"><div class="v" id="mH" style="color:#006633">58</div><div class="l">% humid.</div></div>
+</div>
+<div class="bt">
+  <div class="cd">
+<span class="cm">// Prototype STI2D — Spécialité 212D</span><br>
+<span class="cm">// A0=Pluie · A1=Girouette · A2=Vent</span><br>
+<span class="kw">#include</span> <span class="st">&lt;DHT.h&gt;</span><br>
+<span class="kw">DHT</span> dht(<span class="nm">2</span>, DHT11);<br>
+<span class="kw">int</span> cV=<span class="nm">0</span>; <span class="kw">float</span> pluie=<span class="nm">0</span>;<br>
+<span class="kw">int</span> pV=HIGH, pP=HIGH; <span class="kw">long</span> t0=<span class="nm">0</span>;<br><br>
+<span class="kw">void</span> <span class="fn">setup</span>() {<br>
+&nbsp;&nbsp;<span class="fn">pinMode</span>(<span class="nm">A0</span>,INPUT); <span class="cm">// pluie</span><br>
+&nbsp;&nbsp;<span class="fn">pinMode</span>(<span class="nm">A2</span>,INPUT); <span class="cm">// vent</span><br>
+&nbsp;&nbsp;dht.<span class="fn">begin</span>(); <span class="fn">Serial</span>.<span class="fn">begin</span>(<span class="nm">9600</span>);<br>
+}<br>
+<span class="kw">void</span> <span class="fn">loop</span>() {<br>
+&nbsp;&nbsp;<span class="kw">int</span> v=<span class="fn">digitalRead</span>(<span class="nm">A2</span>);<br>
+&nbsp;&nbsp;<span class="kw">if</span>(v==LOW&amp;&amp;pV==HIGH) cV++; pV=v;<br>
+&nbsp;&nbsp;<span class="kw">int</span> p=<span class="fn">digitalRead</span>(<span class="nm">A0</span>);<br>
+&nbsp;&nbsp;<span class="kw">if</span>(p==LOW&amp;&amp;pP==HIGH) pluie+=<span class="nm">0.2794</span>;<br>
+&nbsp;&nbsp;pP=p;<br>
+&nbsp;&nbsp;<span class="kw">int</span> g=<span class="fn">analogRead</span>(<span class="nm">A1</span>); <span class="cm">// girouette</span><br>
+&nbsp;&nbsp;<span class="kw">if</span>(<span class="fn">millis</span>()-t0 >= <span class="nm">1000</span>) {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">float</span> T=dht.<span class="fn">readTemperature</span>();<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">float</span> H=dht.<span class="fn">readHumidity</span>();<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">Serial</span>.<span class="fn">print</span>(cV*<span class="nm">2.4</span>); <span class="fn">Serial</span>.<span class="fn">print</span>(<span class="st">" km/h | A1="</span>); <span class="fn">Serial</span>.<span class="fn">println</span>(g);<br>
+&nbsp;&nbsp;&nbsp;&nbsp;cV=<span class="nm">0</span>; t0=<span class="fn">millis</span>();<br>
+&nbsp;&nbsp;}<br>
+}
+  </div>
+  <div class="sb">
+    <div class="sh">📡 Serial Monitor — Prototype STI2D</div>
+    <div id="sl" style="min-height:100px;">Utilise le curseur 🧭 pour orienter la girouette !</div>
+    <div class="rr"><div class="dot" id="dot"></div><span id="rst" style="font-size:9px;color:#6a737d;">En attente</span></div>
+  </div>
+</div>
+<div class="sig">— Dr. BLORFAN · 2026 — Prototype STI2D · Spécialité 212D</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const canvas=document.getElementById('c3');
+const ren=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ren.setClearColor(0x111111,1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(42,2,0.1,500);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.88));
+const sun=new THREE.DirectionalLight(0xffffff,1.0); sun.position.set(10,18,12); scene.add(sun);
+const fill=new THREE.DirectionalLight(0xddccaa,0.4); fill.position.set(-10,6,-8); scene.add(fill);
+
+const mt=(c,me=0.15,ro=0.65)=>new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro});
+const cyl=(a,b,h,mat,s=32)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),mat);
+const box=(w,h,d,mat)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+const sph=(r,mat,s=24)=>new THREE.Mesh(new THREE.SphereGeometry(r,s,s),mat);
+const tor=(r,t,mat,s=32)=>new THREE.Mesh(new THREE.TorusGeometry(r,t,12,s),mat);
+
+const mTerra=mt(0xc25a2a,0,0.85), mTerraD=mt(0xa84a20,0,0.9);
+const mWood=mt(0xc8894a,0.01,0.8), mWoodD=mt(0xb07838,0.01,0.85);
+const mWhite=mt(0xf8f8f8,0.04,0.38), mCase=mt(0xf2f2f2,0.03,0.42);
+const mSilver=mt(0xdddddd,0.92,0.08), mBlkPole=mt(0x222222,0.6,0.3);
+const mYel=mt(0xffcc00,0.4,0.25), mGPCB=mt(0x225522,0.04,0.8);
+const mZip=mt(0x111111,0.3,0.6), mRed=mt(0xcc2222,0.1,0.6);
+const mWire=mt(0xf0f0f0,0.02,0.5), mWireB=mt(0x1a1a1a,0.3,0.55);
+
+// ── label canvas ──
+function makeLabel(txt,color,W,H,sz){
+  const cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2;
+  const ctx=cv.getContext('2d'); ctx.scale(2,2);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=color||'#cc1111';
+  ctx.font=`bold ${sz||28}px Arial`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt,W/2,H/2);
+  return new THREE.CanvasTexture(cv);
+}
+function label3d(txt,pos,rotY,color,w,h,sz){
+  const tx=makeLabel(txt,color,300,80,sz||28);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(w||2.5,h||0.65),
+    new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  pl.position.set(...pos); pl.rotation.y=rotY||0; scene.add(pl);
+}
+
+// ═══ SOCLE GAUCHE (terre cuite) ═══
+const PL=new THREE.Group(); PL.position.set(-3.2,0,0); scene.add(PL);
+const pl1=cyl(2.4,2.8,3.0,mTerra); pl1.position.y=0; PL.add(pl1);
+const pl2=cyl(2.8,2.9,0.28,mTerraD); pl2.position.y=-1.5; PL.add(pl2);
+const plIn=cyl(2.1,2.35,0.3,mt(0x8a3a18,0,0.95)); plIn.position.y=1.42; PL.add(plIn);
+const plRim=tor(2.3,0.18,mTerraD); plRim.position.y=1.28; PL.add(plRim);
+[-0.8,-0.2,0.4,0.9].forEach(y=>{const r=tor(2.45,0.04,mt(0xb84e24,0,0.9));r.position.y=y;PL.add(r);});
+label3d('Girouette', [-3.2+2.5,-0.2,0.06], 0,'#cc1111',2.2,0.55,30);
+
+// ═══ SOCLE DROIT (terre cuite) ═══
+const PR=new THREE.Group(); PR.position.set(3.2,0,0); scene.add(PR);
+const pr1=cyl(2.4,2.8,3.0,mTerra); pr1.position.y=0; PR.add(pr1);
+const pr2=cyl(2.8,2.9,0.28,mTerraD); pr2.position.y=-1.5; PR.add(pr2);
+const prIn=cyl(2.1,2.35,0.3,mt(0x8a3a18,0,0.95)); prIn.position.y=1.42; PR.add(prIn);
+const prRim=tor(2.3,0.18,mTerraD); prRim.position.y=1.28; PR.add(prRim);
+[-0.8,-0.2,0.4,0.9].forEach(y=>{const r=tor(2.45,0.04,mt(0xb84e24,0,0.9));r.position.y=y;PR.add(r);});
+label3d('Anémomètre',       [3.2+2.5,-0.2, 0.06],0,'#111111',2.4,0.55,30);
+label3d('Technologique STI2D',[3.2+2.5,-0.85,0.06],0,'#8B1A1A',2.4,0.5,22);
+label3d('Spécialité : 212D', [3.2+2.5,-1.4, 0.06],0,'#8B1A1A',2.2,0.48,22);
+
+// ═══ PLANCHE BOIS ═══
+const planche=box(8.5,0.35,1.6,mWood); planche.position.set(0,1.55,0); scene.add(planche);
+const plancheFace=box(8.5,0.32,1.58,mWoodD); plancheFace.position.set(0,1.71,0); scene.add(plancheFace);
+for(let i=0;i<8;i++){const ln=box(8.4,0.02,0.02,mt(0xa06a30,0,0.9));ln.position.set(0,1.73,-0.7+i*0.2);scene.add(ln);}
+[-3.2,-1.0,1.0,3.2].forEach(x=>{const zt=tor(0.12,0.04,mZip,16);zt.position.set(x,1.6,0.3);zt.rotation.x=Math.PI/2;scene.add(zt);});
+label3d('Pluviomètre',[-1.2,1.92,0.82],0,'#222222',2.2,0.5,28);
+
+// ═══ GIROUETTE ═══
+const GIRG=new THREE.Group(); GIRG.position.set(-3.5,1.55,0); scene.add(GIRG);
+const gMat=cyl(0.08,0.08,5.5,mSilver); gMat.position.y=2.75; GIRG.add(gMat);
+const gCollar=cyl(0.22,0.22,0.25,mSilver); gCollar.position.y=0.28; GIRG.add(gCollar);
+
+// Corps girouette (dôme blanc)
+const gDome=sph(0.75,mWhite); gDome.position.y=5.8; gDome.scale.y=0.8; GIRG.add(gDome);
+const gDomeBase=cyl(0.68,0.62,0.35,mCase); gDomeBase.position.y=5.25; GIRG.add(gDomeBase);
+const gBox=box(0.9,0.7,0.7,mCase); gBox.position.y=4.75; GIRG.add(gBox);
+const gBoxE=new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.9,0.7,0.7)),new THREE.LineBasicMaterial({color:0xcccccc})); gBoxE.position.y=4.75; GIRG.add(gBoxE);
+const gVtip=cyl(0.05,0.05,0.3,mSilver); gVtip.position.set(0,6.1,0); GIRG.add(gVtip);
+
+// ── VANE : groupe de rotation centré sur l'axe de la girouette ──
+const VANE_PIVOT=new THREE.Group();
+VANE_PIVOT.position.set(0,5.72,0);  // axe de rotation = centre du bras
+GIRG.add(VANE_PIVOT);
+
+// bras horizontal
+const gArm=cyl(0.055,0.055,2.6,mSilver); gArm.rotation.z=Math.PI/2; VANE_PIVOT.add(gArm);
+// ── FLÈCHE (côté avant, pointe violette bien visible) ──
+const gTip=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.65,5),mt(0x8833cc,0.1,0.45));
+gTip.rotation.z=-Math.PI/2; gTip.position.x=1.32; VANE_PIVOT.add(gTip);
+// tige avant
+const gFrontShaft=cyl(0.06,0.06,0.42,mSilver); gFrontShaft.rotation.z=Math.PI/2; gFrontShaft.position.x=1.0; VANE_PIVOT.add(gFrontShaft);
+// ── BALLE BLANCHE (côté arrière, contrepoids) ──
+const gBall=sph(0.32,mWhite); gBall.position.x=-1.32; VANE_PIVOT.add(gBall);
+// anneau de la balle
+const gBallRing=tor(0.28,0.04,mSilver,20); gBallRing.position.x=-1.32; gBallRing.rotation.z=Math.PI/2; VANE_PIVOT.add(gBallRing);
+// tige arrière
+const gBackShaft=cyl(0.06,0.06,0.35,mSilver); gBackShaft.rotation.z=Math.PI/2; gBackShaft.position.x=-1.08; VANE_PIVOT.add(gBackShaft);
+
+// zip-ties sur mât girouette
+[0.5,1.8].forEach(y=>{const zt=tor(0.12,0.035,mZip,16);zt.position.set(0,y,0);zt.rotation.x=Math.PI/2;GIRG.add(zt);});
+
+// ═══ PLUVIOMÈTRE ═══
+const PLUVG=new THREE.Group(); PLUVG.position.set(-0.5,1.55,0); scene.add(PLUVG);
+const pMat2=cyl(0.07,0.07,1.8,mSilver); pMat2.position.y=0.9; PLUVG.add(pMat2);
+const pBody=box(2.2,1.8,1.6,mCase); pBody.position.y=3.2; PLUVG.add(pBody);
+const pBodyE=new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.2,1.8,1.6)),new THREE.LineBasicMaterial({color:0xbbbbbb})); pBodyE.position.y=3.2; PLUVG.add(pBodyE);
+const pFun1=cyl(1.0,0.7,0.5,mWhite,24); pFun1.position.y=4.35; PLUVG.add(pFun1);
+const pFun2=cyl(0.7,0.5,0.38,mWhite,24); pFun2.position.y=4.71; PLUVG.add(pFun2);
+const pFunTop=cyl(0.5,0.5,0.1,mWhite,24); pFunTop.position.y=4.92; PLUVG.add(pFunTop);
+tor(1.0,0.06,mSilver,24); // bord
+const pBord=tor(1.0,0.06,mSilver,24); pBord.position.y=4.34; PLUVG.add(pBord);
+const pGod=cyl(0.28,0.34,0.38,mt(0xe8e8e8,0.04,0.55),18); pGod.position.y=4.08; PLUVG.add(pGod);
+const pGlow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,12),new THREE.MeshStandardMaterial({color:0x00ffcc,emissive:0x00ffcc,emissiveIntensity:0,transparent:true,opacity:0.7}));
+pGlow.position.set(0.65,3.1,0); PLUVG.add(pGlow);
+
+// ═══ ANÉMOMÈTRE ═══
+const ANEMG=new THREE.Group(); ANEMG.position.set(3.5,1.55,0); scene.add(ANEMG);
+const aMat2=cyl(0.12,0.14,5.5,mBlkPole); aMat2.position.y=2.75; ANEMG.add(aMat2);
+const aCollar=cyl(0.28,0.28,0.3,mSilver); aCollar.position.y=0.4; ANEMG.add(aCollar);
+const aCollar2=cyl(0.22,0.22,0.2,mSilver); aCollar2.position.y=5.3; ANEMG.add(aCollar2);
+const aHub=cyl(0.45,0.45,0.55,mSilver); aHub.position.y=5.65; ANEMG.add(aHub);
+const aHubCap=cyl(0.25,0.25,0.25,mSilver); aHubCap.position.y=5.98; ANEMG.add(aHubCap);
+const aEcr=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.16,6),mSilver); aEcr.position.y=6.12; ANEMG.add(aEcr);
+const SP=new THREE.Group(); SP.position.y=5.65; ANEMG.add(SP);
+for(let i=0;i<3;i++){
+  const arm=cyl(0.07,0.07,1.45,mSilver); arm.rotation.z=Math.PI/2; arm.position.x=0.72;
+  const g2=new THREE.Group(); g2.add(arm);
+  const cup=new THREE.Mesh(new THREE.SphereGeometry(0.46,28,22,0,Math.PI),mWhite);
+  cup.rotation.z=Math.PI/2; cup.position.x=1.5; g2.add(cup);
+  const rim=tor(0.46,0.04,mt(0xe0e0e0),24); rim.rotation.y=Math.PI/2; rim.position.x=1.5; g2.add(rim);
+  g2.rotation.y=(i/3)*Math.PI*2; SP.add(g2);
+}
+const aMag=cyl(0.1,0.1,0.22,mYel,14); aMag.rotation.z=Math.PI/2; aMag.position.set(0,0,0.5); SP.add(aMag);
+const aGlow=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,12),new THREE.MeshStandardMaterial({color:0x00ff88,emissive:0x00ff88,emissiveIntensity:0,transparent:true,opacity:0.7}));
+aGlow.position.set(0.55,5.2,0); ANEMG.add(aGlow);
+[1.0,2.5,4.2].forEach(y=>{const zt=tor(0.16,0.04,mZip,16);zt.position.set(0,y,0);zt.rotation.x=Math.PI/2;ANEMG.add(zt);});
+
+// ═══ CÂBLES ═══
+function wireCurve(pts,col,r=0.04){
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const geo=new THREE.TubeGeometry(curve,30,r,8,false);
+  scene.add(new THREE.Mesh(geo,mt(col,0.02,0.55)));
+}
+wireCurve([new THREE.Vector3(-3.5,3.5,0.3),new THREE.Vector3(-3.5,2.5,0.5),new THREE.Vector3(-3.0,1.95,0.4),new THREE.Vector3(-1.5,1.85,0.5),new THREE.Vector3(-0.5,1.85,0.4)],0xf0f0f0);
+wireCurve([new THREE.Vector3(-0.5,2.5,0.4),new THREE.Vector3(-0.5,2.0,0.5),new THREE.Vector3(0.5,1.85,0.5),new THREE.Vector3(2.0,1.85,0.4),new THREE.Vector3(3.5,1.85,0.3),new THREE.Vector3(3.5,2.5,0.2)],0xf0f0f0);
+wireCurve([new THREE.Vector3(3.5,4.5,-0.2),new THREE.Vector3(3.5,3.0,0.3),new THREE.Vector3(3.5,2.0,0.5),new THREE.Vector3(3.5,1.85,0.4),new THREE.Vector3(2.0,1.85,0.3)],0xf0f0f0);
+wireCurve([new THREE.Vector3(-3.5,1.7,-0.3),new THREE.Vector3(-3.0,1.6,-0.4),new THREE.Vector3(0,1.6,-0.5),new THREE.Vector3(3.5,1.7,-0.4)],0x111111);
+
+// ═══ BOÎTIER CENTRAL ═══
+const BC=new THREE.Group(); BC.position.set(-0.5,2.1,0); scene.add(BC);
+const bCase=box(2.4,0.9,1.6,mCase); bCase.position.y=0.45; BC.add(bCase);
+const bCE=new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.4,0.9,1.6)),new THREE.LineBasicMaterial({color:0xbbbbbb})); bCE.position.y=0.45; BC.add(bCE);
+const bLed=cyl(0.07,0.07,0.12,mRed,12); bLed.position.set(0.6,0.92,0.3); BC.add(bLed);
+
+// ═══ ROSE DES VENTS (autour de la girouette, au sol) ═══
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const DIRS8=['N','NE','E','SE','S','SO','O','NO'];
+DIRS8.forEach((d,i)=>{
+  const ang=(i/8)*Math.PI*2;
+  const dist=3.5;
+  const cx=-3.5+Math.sin(ang)*dist, cz=Math.cos(ang)*dist;
+  const cv=document.createElement('canvas'); cv.width=100; cv.height=100;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='rgba(136,51,204,0.85)'; ctx.beginPath(); ctx.arc(50,50,44,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#cc99ff'; ctx.lineWidth=4; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='bold 44px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(d,50,50);
+  const tx=new THREE.CanvasTexture(cv);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.7),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  pl.position.set(cx, 2.1, cz); pl.rotation.x=-Math.PI/2; scene.add(pl);
+  // petite ligne vers le centre
+  const lineGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-3.5,2.08,0),new THREE.Vector3(cx,2.08,cz)]);
+  scene.add(new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0x7744aa,linewidth:1})));
+});
+
+// ═══ CAMÉRA ═══
+const VIEWS=[
+  {p:[0,8,20], l:[0,2.5,0]},
+  {p:[-3.5,9,10],l:[-3.5,4,0]},
+  {p:[-0.5,7,10],l:[-0.5,3,0]},
+  {p:[3.5,9,10], l:[3.5,3,0]},
+];
+let autoR=false,autoA=0.05,lT=1;
+let cF=[0,8,20],cTo=[0,8,20],lF=[0,2.5,0],lTo=[0,2.5,0];
+window.sv=i=>{
+  document.querySelectorAll('.cb').forEach((b,j)=>b.classList.toggle('on',j===i));
+  if(i===4){autoR=true;return;} autoR=false;
+  cF=[cam.position.x,cam.position.y,cam.position.z]; lF=lTo.slice();
+  cTo=VIEWS[i].p; lTo=VIEWS[i].l; lT=0;
+};
+cam.position.set(...VIEWS[0].p); cam.lookAt(...VIEWS[0].l);
+
+// ═══ ÉTAT SIMULATION ═══
+let ang=0, ws=0, rr=0, reedOn=false, lReed=false;
+let pluie=0, lastSec=Date.now(), serLines=[];
+let temp=22.4, hum=58, tT=22.4, hT=58, dhtTk=0;
+
+// ── girouette : angle cible contrôlé par le curseur ──
+let vaneTargetAngle=0;  // angle en radians vers lequel pivoter
+let vaneCurrentAngle=0; // angle actuel (interpolé en douceur)
+let vaneIdx=0;          // indice direction 0-15
+
+document.getElementById('ws').addEventListener('input',e=>{ws=+e.target.value;document.getElementById('wvl').textContent=ws+' km/h';});
+document.getElementById('rs').addEventListener('input',e=>{rr=+e.target.value;document.getElementById('rvl').textContent=rr>0?rr+' L/s':'Stop';});
+
+// ── curseur direction girouette ──
+document.getElementById('ds').addEventListener('input',e=>{
+  vaneIdx=+e.target.value;
+  vaneTargetAngle=(vaneIdx/16)*Math.PI*2;
+  const dirName=DIRS[vaneIdx];
+  document.getElementById('dirbadge').textContent=dirName;
+  document.getElementById('mD').textContent=dirName;
+});
+
+// Auto-changement de direction toutes les 3–6 secondes
+let autoVaneTk=0;
+function autoChangeDir(){
+  vaneIdx=Math.floor(Math.random()*16);
+  vaneTargetAngle=(vaneIdx/16)*Math.PI*2;
+  document.getElementById('ds').value=vaneIdx;
+  document.getElementById('dirbadge').textContent=DIRS[vaneIdx];
+  document.getElementById('mD').textContent=DIRS[vaneIdx];
+  autoVaneTk=3+Math.random()*4;
+}
+autoChangeDir(); // init avec une direction aléatoire
+
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight||560;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+resize(); window.addEventListener('resize',resize);
+const lv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=0.016, rps=ws/2.4/60;
+
+  // ── Anémomètre ──
+  ang+=rps*Math.PI*2*dt; SP.rotation.y=ang;
+  const ma=ang%(Math.PI*2); reedOn=(ma>0.05&&ma<0.5);
+  aGlow.material.emissiveIntensity=reedOn?4:0;
+  if(reedOn&&!lReed){} lReed=reedOn;
+
+  // ── Pluie ──
+  if(rr>0&&Math.random()<rr*dt*0.35){
+    pGlow.material.emissiveIntensity=4;
+    pluie=Math.round((pluie+0.2794)*1000)/1000;
+    setTimeout(()=>{pGlow.material.emissiveIntensity=0;},280);
+  }
+
+  // ══════════════════════════════════════
+  // GIROUETTE — rotation fluide vers cible
+  // ══════════════════════════════════════
+  autoVaneTk-=dt;
+  if(autoVaneTk<=0) autoChangeDir();
+
+  // Interpolation angulaire court-circuit (sens le plus court)
+  let diff=vaneTargetAngle-vaneCurrentAngle;
+  // Normalise diff dans [-π, π]
+  while(diff>Math.PI)  diff-=Math.PI*2;
+  while(diff<-Math.PI) diff+=Math.PI*2;
+  // Rotation rapide et visible : vitesse proportionnelle à la distance
+  const speed=3.5; // rad/s — bien visible
+  if(Math.abs(diff)>0.01){
+    vaneCurrentAngle+=diff*Math.min(dt*speed,1.0);
+  } else {
+    vaneCurrentAngle=vaneTargetAngle;
+  }
+  // Appliquer la rotation au pivot de la girouette
+  VANE_PIVOT.rotation.y=vaneCurrentAngle;
+
+  // DHT11
+  dhtTk+=dt; if(dhtTk>2.5){tT=19+Math.random()*9;hT=38+Math.random()*44;dhtTk=0;}
+  temp+=(tT-temp)*dt*0.3; hum+=(hT-hum)*dt*0.3;
+
+  const now=Date.now();
+  if(now-lastSec>=1000){
+    const kmh=ws.toFixed(1),rpm=Math.round(rps*60),dir=DIRS[vaneIdx];
+    document.getElementById('mW').textContent=kmh;
+    document.getElementById('mR').textContent=rpm;
+    document.getElementById('mP').textContent=pluie.toFixed(2);
+    document.getElementById('mT').textContent=temp.toFixed(1);
+    document.getElementById('mH').textContent=Math.round(hum);
+    if(ws>0||rr>0||pluie>0){
+      serLines.unshift(kmh+' km/h | '+pluie.toFixed(2)+' mm | '+dir+' | A1='+Math.floor((vaneIdx/16)*1023));
+      if(serLines.length>6)serLines.pop();
+      document.getElementById('sl').textContent=serLines.join('\n');
+    }
+    document.getElementById('dot').classList.toggle('on',reedOn);
+    document.getElementById('rst').textContent=kmh+'km/h · '+pluie.toFixed(2)+'mm · '+dir+' · '+temp.toFixed(1)+'°C · '+Math.round(hum)+'%HR';
+    lastSec=now;
+  }
+
+  if(autoR){
+    autoA+=dt*0.18;
+    cam.position.x=Math.sin(autoA)*22;
+    cam.position.z=Math.cos(autoA)*18;
+    cam.position.y=6+Math.sin(autoA*0.3)*2;
+    cam.lookAt(0,2.5,0);
+  } else if(lT<1){
+    lT=Math.min(1,lT+dt*2.2);
+    const t=1-Math.pow(1-lT,3);
+    cam.position.set(...lv(cF,cTo,t));
+    cam.lookAt(...lv(lF,lTo,t));
+  }
+  ren.render(scene,cam);
+}
+frame();
+</script>
